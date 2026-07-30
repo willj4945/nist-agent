@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from nist_agent.connectors.base import EvidenceConnector
 from nist_agent.connectors.security_hub import SecurityHubConnector
 from nist_agent.models.evidence import EvidenceRecord, EvidenceSeverity, EvidenceStatus
 
@@ -273,6 +274,28 @@ class TestFilterConstruction:
         connector = _make_connector([[]])
         filters = self._get_filters(connector)
         assert {"Value": "nist-800-53", "Comparison": "CONTAINS"} in filters["ComplianceAssociatedStandardsId"]
+
+
+# ---------------------------------------------------------------------------
+# EvidenceConnector conformance
+# ---------------------------------------------------------------------------
+
+class TestEvidenceConnectorConformance:
+    def test_satisfies_evidence_connector_protocol(self):
+        connector = _make_connector([[]])
+        assert isinstance(connector, EvidenceConnector)
+
+    def test_get_evidence_matches_get_nist_findings(self):
+        connector = _make_connector([[FINDING_SI2, FINDING_AC2]])
+        via_get_evidence = list(connector.get_evidence(control_ids=["SI-2"]))
+
+        connector2 = _make_connector([[FINDING_SI2, FINDING_AC2]])
+        via_get_nist_findings = list(connector2.get_nist_findings(control_ids=["SI-2"]))
+
+        assert len(via_get_evidence) == 1
+        assert [r.source_finding_id for r in via_get_evidence] == [
+            r.source_finding_id for r in via_get_nist_findings
+        ]
 
 
 # ---------------------------------------------------------------------------

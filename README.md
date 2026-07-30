@@ -101,11 +101,15 @@ The SCA remains responsible for validating the agent's findings, applying profes
 │                   EVIDENCE NORMALIZATION                        │
 │                                                                 │
 │   Translates tool-specific findings into a common evidence      │
-│   schema. Each record is tagged with:                           │
+│   schema. Evidence comes in two shapes:                         │
+│     - EvidenceRecord: pass/fail scanner findings (Security Hub, │
+│       Inspector, GuardDuty, Prowler) → testing statements        │
+│     - ImplementationEvidence: config/code/IaC evidence showing  │
+│       how a control is built → implementation statements        │
+│   Each record is tagged with:                                   │
 │     - 800-53 control ID (e.g., SI-2)                           │
 │     - 800-53A objective ID (e.g., SI-2(1)(a))                  │
-│     - Source service, timestamp, resource ARN                   │
-│     - Raw evidence value                                        │
+│     - Source, timestamp, and a raw/location reference           │
 └────────────────────────────┬────────────────────────────────────┘
                              │  Normalized evidence records
                              ▼
@@ -200,6 +204,11 @@ The reasoning chain is preserved in the OSCAL output as the basis for SCA review
 ---
 
 ## OSCAL Output
+
+Each control gets two outputs, one per evidence shape:
+
+- **Implementation statement** — built from `ImplementationEvidence`, describing how the control is implemented. Maps to an OSCAL **System Security Plan (SSP)** `control-implementation` entry.
+- **Testing statement** — built from `EvidenceRecord` findings, describing how the control was tested and the result. Maps to an OSCAL **Assessment Results (AR)** `finding`, as shown below.
 
 Output conforms to the [NIST OSCAL Assessment Results](https://pages.nist.gov/OSCAL/) schema (JSON). A typical assessment produces:
 

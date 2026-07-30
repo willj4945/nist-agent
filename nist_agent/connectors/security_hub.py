@@ -85,6 +85,14 @@ class SecurityHubConnector:
                 ):
                     yield record
 
+    def get_evidence(self, control_ids: list[str] | None = None) -> Iterator[EvidenceRecord]:
+        """
+        EvidenceConnector-conforming entry point. Thin wrapper over
+        get_nist_findings() for callers (e.g. the assessment engine) that
+        want a source-agnostic interface and don't need severity filtering.
+        """
+        yield from self.get_nist_findings(control_ids=control_ids)
+
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------

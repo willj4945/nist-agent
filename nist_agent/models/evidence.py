@@ -1,9 +1,18 @@
 """
 Normalized evidence schema.
 
-All connectors (Security Hub, Inspector, GuardDuty, etc.) translate their
-native findings into EvidenceRecord objects. The assessment engine and OSCAL
-output layer operate exclusively on this schema, not on raw AWS structures.
+Evidence comes in two shapes, both destined for a different half of the
+OSCAL output:
+
+- EvidenceRecord: pass/fail findings from scanners (Security Hub, Inspector,
+  GuardDuty, Prowler, ...). Feeds testing statements / Assessment Results.
+- ImplementationEvidence: descriptive evidence (config, code, IaC snippets)
+  showing how a control is implemented. Feeds implementation statements /
+  the System Security Plan (see models/ssp.py).
+
+All connectors translate their native output into one of these two record
+types. The assessment engine and OSCAL output layer operate exclusively on
+this schema, not on raw source-specific structures.
 """
 
 from __future__ import annotations
@@ -44,13 +53,22 @@ class EvidenceSeverity(str, Enum):
             return cls.INFORMATIONAL
 
 
-class EvidenceRecord(BaseModel):
-    """A single normalized finding from any connector source."""
+class EvidenceBase(BaseModel):
+    """Fields shared by every evidence shape, regardless of source or kind."""
 
     evidence_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     source: str
-    source_finding_id: str
     control_ids: list[str]
+    timestamp: str
+    raw: dict[str, Any]
+
+    model_config = {"use_enum_values": True}
+
+
+class EvidenceRecord(EvidenceBase):
+    """A single normalized finding from a scanner-style connector source."""
+
+    source_finding_id: str
     title: str
     description: str
     status: EvidenceStatus
@@ -58,7 +76,18 @@ class EvidenceRecord(BaseModel):
     resource_arns: list[str]
     region: str
     account_id: str
-    timestamp: str
-    raw: dict[str, Any]
 
-    model_config = {"use_enum_values": True}
+
+class ImplementationEvidence(EvidenceBase):
+    """
+    Descriptive evidence showing how a control is implemented — a config
+    value, an IaC snippet, an IAM policy — rather than a pass/fail result.
+    """
+
+    component: str
+    narrative: str
+    location: str
+    content: str | None = None
+
+
+Evidence = EvidenceRecord | ImplementationEvidence
